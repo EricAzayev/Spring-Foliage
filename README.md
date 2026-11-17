@@ -65,6 +65,8 @@ stages:
 One toggle pitches the camera into a hillshaded 3D view — bloom data draped
 over USGS SRTM elevation, on demand. Terrain loads lazily, so the 2D cold
 start never pays for it.
+<img width="1049" height="462" alt="SpringAndSnow" src="https://github.com/user-attachments/assets/e2c0ec4e-477d-435c-a6cc-a4e32382afc1" />
+
 
 ### ❄️ Snow, synchronized
 
