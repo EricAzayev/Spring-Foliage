@@ -1,148 +1,189 @@
 # 🌸 Spring Foliage Map
 
-> **Interactive visualization of spring bloom progression across the United States**
+<div align="center">
 
-An interactive web map that tracks and visualizes the progression of spring foliage across the continental US. Watch as spring sweeps from south to north, transforming the landscape from budding branches to full bloom canopy—all controlled by a simple date slider.
+**Watch spring sweep across the United States — from February buds to full June canopy.**
 
-**[🔗 Live Demo](https://springfoliagemap.vercel.app/)** • **[📹 Watch Demo Video](https://youtu.be/)**
+An interactive web map driven by 30 years of climate data, custom GPU rendering,
+and a full data pipeline — from NOAA station observations to the browser.
 
----
+[![Live Demo](https://img.shields.io/badge/🌐_Live_Demo-springfoliagemap.vercel.app-2ea44f)](https://springfoliagemap.vercel.app/)
+[![React 19](https://img.shields.io/badge/React-19-61dafb)](https://react.dev/)
+[![MapLibre GL](https://img.shields.io/badge/MapLibre-GL_JS-5c6bc0)](https://maplibre.org/)
 
-## ✨ Features
+![Spring foliage progression across the US](docs/demo/spring-sweep.gif)
 
-- **📅 Time-slider Navigation** – Scrub through spring from February to June, day by day
-- **🗺️ Three Rendering Modes** – Choose between pre-rendered tiles (fast), CPU mode (dynamic), or GPU mode (WebGL accelerated)
-- **🏔️ 3D Terrain View** – Toggle between flat 2D and immersive 3D hillshaded terrain
-- **🎨 7-Stage Color Coding** – Visualize bloom progression from dormant to post-bloom
-- **📊 Based on 30-Year Climate Data** – Historical bloom day predictions from NOAA/USGS
+*The 30-year bloom climatology, played back as a season — one timeline slider.*
 
----
-
-## 🚀 Tech Stack
-
-**Frontend**
-- React 19 + Vite
-- MapLibre GL JS (terrain + vector rendering)
-- WebGL (custom shader-based tile generation)
-- GeoTIFF.js (climate data parsing)
-- Turf.js (geospatial processing)
-
-**Data Pipeline**
-- Python + NumPy (tile pre-generation)
-- Supabase (tile storage + analytics)
-
-**Deployment**
-- Vercel (production hosting)
-- GitHub Actions (CI/CD)
+</div>
 
 ---
 
-## 📊 How It Works
+## Why it exists
 
-The map uses 30-year average first bloom dates from climate models to predict spring phenology. Each pixel represents a geographic location with its historical "first bloom day" (day of year 1-365).
+Fall foliage maps are everywhere. **Spring has none.** This is the counterpart:
+the same "when do I go" utility, for the season that announces itself through
+buds, blossoms, and the northward march of color — built end to end, from raw
+NOAA station text files to a WebGL-powered map.
 
-### Bloom Stage Formula
-
-| Stage          | Timeline                     | Color      |
-|----------------|------------------------------|------------|
-| None           | > 15 days before bloom       | Dark brown |
-| Budding        | 10-15 days before            | Tan        |
-| First Leaf     | 5-10 days before             | Yellow-green |
-| **Bloom**      | **Day of first bloom**       | **Pink**   |
-| Peak Bloom     | 3 days after                 | Purple     |
-| Canopy         | 10 days after                | Bright green |
-| Post-Bloom     | 20+ days after               | Forest green |
+It's for **trail planners and wildflower chasers**, **photographers** timing
+peak bloom, **educators** teaching phenology, and anyone who has ever googled
+"when does spring start here."
 
 ---
 
-## 🎮 Quick Start
+## The features
 
-### Prerequisites
-- Node.js 16+ and npm
+### ⚡ Interactive in under a second
 
-### Installation
+![Cold start — tiles in under a second](docs/demo/cold-start.gif)
 
-```bash
-# Clone the repository
-git clone https://github.com/yourusername/Spring-Foliage.git
-cd Spring-Foliage/client
+The default render mode streams pre-baked CDN tiles, so the full map paints
+immediately — before any heavy data downloads. The GeoTIFF engine only loads
+if you explicitly ask for a dynamic render mode.
 
-# Install dependencies
-npm install
+### 🍃 Seven stages, one slider
 
-# Start development server
-npm run dev
+The slider drives a 30-year phenology model. Every pixel knows its historical
+first-bloom day, and the current date classifies it through seven lifecycle
+stages:
+
+| Stage | Timeline | Color |
+|---|---|---|
+| None | > 15 days before bloom | 🟫 Dark brown |
+| Budding | 10–15 days before | 🟤 Tan |
+| First Leaf | 5–10 days before | 🟨 Yellow-green |
+| **Bloom** | **Day of first bloom** | **🌸 Pink** |
+| Peak Bloom | +3 days | 🟪 Magenta |
+| Canopy | +10 days | 🟩 Bright green |
+| Post-Bloom | +20 days | 🌲 Forest green |
+
+### 🏔️ Draped over real terrain
+
+![3D terrain reveal](docs/demo/terrain-3d.gif)
+
+One toggle pitches the camera into a hillshaded 3D view — bloom data draped
+over USGS SRTM elevation, on demand. Terrain loads lazily, so the 2D cold
+start never pays for it.
+
+### ❄️ Snow, synchronized
+
+![Snow overlay over terrain](docs/demo/snow-melt.gif)
+
+An independent snow-depth timeline (interpolated from daily NOAA snow
+observations) layers over the same map — so you can watch the last snowpack
+of the Rockies and Cascades melt as the bloom line pushes north. Flip to
+**Spring and Snow** view to run both timelines side by side.
+
+### 🎛️ Three render pipelines
+
+| Mode | How it works | Best for |
+|---|---|---|
+| **Raster** *(default)* | Pre-rendered PNG tiles on CDN | Everyone — instant, mobile-friendly |
+| **GPU** | WebGL shaders sample the GeoTIFF live | Desktop browsers, unlimited dates |
+| **CPU** | Client-side GeoJSON grid generation | Debugging and non-WebGL fallbacks |
+| **Spring + Snow** | Two rasters, two synchronized timelines | Watching melt chase bloom |
+
+---
+
+## How it works
+
+```mermaid
+flowchart LR
+    A[NOAA NPN station<br/>observations] -->|parse + validate| B[Elevation regression<br/>+ Ordinary Kriging]
+    B -->|30-year surfaces| D[GeoTIFFs<br/>SpringBloom_30yr.tif]
+    D -->|2-mile grid cells | E[PNG tile pyramids<br/>Supabase CDN]
+    D -->|lazy load| F[WebGL shader<br/>in-browser render]
+    E --> G[MapLibre raster<br/>layer]
+    H[NOHRSC snow depth<br/>daily reports] -->|kriging + melt mask| E
+    G --> I[Map with 3D<br/>terrain + hillshade]
+    F --> I
 ```
 
-Visit `http://localhost:5173` to see the map in action.
+**The data pipeline** (all in this repo):
 
-### Building for Production
-
-```bash
-npm run build
-npm run preview  # Preview production build locally
-```
+1. **Spring climatology** — NOAA National Phenology Network observations are
+   parsed, elevation-regressed, and kriged into a 30-year average first-bloom
+   surface (`client/public/SpringBloom_30yr.tif`).
+2. **Tile generation** — a CUDA-accelerated generator (`.env` optional, CPU
+   fallback included) bakes the surface into Web Mercator tile pyramids and
+   publishes them to Supabase storage, including transparent placeholders for
+   empty ocean tiles so the client never 404s mid-render.
+3. **Snow surfaces** — daily NOHRSC snow-depth reports are kriged into
+   per-day rasters, tiled, and published with a manifest the client uses to
+   fail closed on missing dates.
+4. **Rendering** — MapLibre composites tiles, hillshade and 3D terrain;
+   browsers with NVIDIA hardware can switch to GPU mode and render any day
+   live, straight from the GeoTIFF.
 
 ---
 
-## 🛠️ Project Structure
+## Performance notes
+
+- **Cold start** paints from CDN tiles only — GeoTIFF, terrain, and shaders
+  load on demand (`<1s` to interactive)
+- **Double-buffered tile slots** with epoch guards: day changes swap via
+  `setTiles` (cache preserved), and stale async updates can never race each
+  other
+- **Retry-based overlays**: view/mode synchronizations retry on transient
+  failures instead of dropping silently
+- **Tile manifests fail closed** — unavailable dates are reported to the user
+  instead of spamming broken-image errors
+- Generated asset trees (`client/public/tiles`, `snow_tiles`) are gitignored;
+  data regeneration scripts are self-contained
+
+---
+
+## 🚀 Quick start
+
+```bash
+git clone https://github.com/EricAzayev/Spring-Foliage.git
+cd Spring-Foliage
+
+# Frontend
+cd client && npm install && npm run dev
+
+# Data pipelines (optional — tiles already live on the CDN)
+pip install -r spring_data_generator/requirements.txt
+pip install -r snow_data_generator/requirements.txt
+```
+
+Optional Supabase env (analytics only — the map works without it):
+see `client/.env.example`.
+
+---
+
+## Project structure
 
 ```
 Spring-Foliage/
-├── client/                   # React frontend
-│   ├── src/
-│   │   ├── components/       # Map component + UI
-│   │   ├── utils/            # WebGL processors, Supabase client
-│   │   └── App.jsx           # Main app + analytics
+├── client/                        # React 19 + MapLibre frontend
+│   ├── src/components/Map.jsx     # Map, render modes, tile pipeline
+│   ├── src/utils/                 # WebGL processor, tile/manifest helpers
 │   └── public/
-│       ├── SpringBloom_30yr.tif  # Climate data (GeoTIFF)
-│       └── tiles/            # Pre-rendered raster tiles
-├── data_generator/           # Python tile generation scripts
-└── README.md
+│       ├── SpringBloom_30yr.tif   # 30-year bloom climatology (GeoTIFF)
+│       ├── tiles/                 # Pre-rendered spring tiles (generated)
+│       └── snow_tiles/            # Pre-rendered snow tiles (generated)
+├── spring_data_generator/         # Bloom climatology → tiles (GPU + CPU)
+├── snow_data_generator/           # NOAA snow depth → per-day tiles
+├── docs/demo/                     # Demo clips used in this README
+└── data.md                        # Detailed data lineage
 ```
-
----
-
-## 🎯 Why This Project?
-
-While fall foliage trackers are common (see [SmokyMountains.com](https://smokymountains.com/fall-foliage-map/)), **no equivalent exists for spring**. This project fills that gap, providing value for:
-
-- 🌻 **Nature enthusiasts** planning spring road trips
-- 🔬 **Researchers** studying climate patterns and phenology shifts
-- 📸 **Photographers** timing peak bloom for different regions
-- 🎓 **Educators** teaching geography and seasonal changes
-
----
-
-## 📈 Performance Optimizations
-
-- **Raster Mode (default)**: Pre-rendered PNG tiles stored on CDN → instant load times
-- **GPU Mode**: WebGL fragment shaders sample GeoTIFF in real-time → dynamic rendering without server calls
-- **CPU Mode**: Client-side GeoJSON grid generation → full control over rendering logic
-- **Tile Caching**: LRU cache for GPU-generated tiles reduces redundant computation
-- **Lazy Loading**: GeoTIFF data only loads when switching to CPU/GPU modes
 
 ---
 
 ## 🤝 Contributing
 
-Contributions welcome! Areas for improvement:
-- Additional climate data sources (soil temperature, precipitation)
-- Mobile UX enhancements
-- Export functionality (save maps as images)
-- Multi-year comparison mode
-
----
+Ideas on the board (see `THINGS_TO_DO.md`): soil temperature and precipitation
+data sources, mobile UX improvements, export-as-image, multi-year comparison.
 
 ## 📝 License
 
-MIT License - feel free to use this code for your own projects.
-
----
+MIT — use it, remix it, credit where due.
 
 ## 🙏 Acknowledgments
 
 - Climate data: NOAA National Phenology Network
-- Terrain tiles: AWS Terrarium (USGS SRTM)
-- State boundaries: Natural Earth Data
-
+- Snow depth: NOAA NOHRSC
+- Terrain: AWS Terrarium (USGS SRTM)
+- Boundaries: Natural Earth Data
