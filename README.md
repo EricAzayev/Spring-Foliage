@@ -68,6 +68,15 @@ start never pays for it.
 <img width="1049" height="462" alt="SpringAndSnow" src="https://github.com/user-attachments/assets/e2c0ec4e-477d-435c-a6cc-a4e32382afc1" />
 
 
+### ⚡ GPU mode — every day, computed live
+
+![GPU mode scrubbing spring and snow with zero network latency](docs/demo/gpu-timelines.gif)
+
+In GPU Mode, days aren't fetched — they're **computed in the browser**: WebGL
+shaders sample the 30-year GeoTIFF directly, so timeline scrubbing has zero
+network latency. Here, spring bloom (GPU) and snow depth (CDN tiles) advance
+together across one season — in real time, on hardware.
+
 ### ❄️ Snow, synchronized
 
 ![Snow overlay over terrain](docs/demo/snow-melt.gif)
